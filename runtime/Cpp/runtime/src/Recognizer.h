@@ -8,6 +8,7 @@
 #include <string_view>
 #include <limits>
 #include <map>
+#include <optional>
 #include <vector>
 #include <string>
 #include <cstddef>
@@ -155,8 +156,10 @@ namespace antlr4 {
     internal::Mutex _mutex;
 
   private:
-    static std::map<const dfa::Vocabulary*, std::map<std::string_view, size_t>> _tokenTypeMapCache;
-    static std::map<std::vector<std::string>, std::map<std::string, size_t>> _ruleIndexMapCache;
+    // Both maps describe this recognizer's own vocabulary and rule names, so they
+    // live and die with it. Guarded by _mutex.
+    std::optional<std::map<std::string_view, size_t>> _tokenTypeMap;
+    std::optional<std::map<std::string, size_t>> _ruleIndexMap;
 
     ProxyErrorListener _proxListener; // Manages a collection of listeners.
 

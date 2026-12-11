@@ -5,6 +5,7 @@
 
 #include <string_view>
 #include <map>
+#include <utility>
 #include <vector>
 #include <string>
 #include <cstddef>
@@ -27,9 +28,6 @@ using namespace antlr4;
 using namespace antlr4::atn;
 using namespace antlr4::internal;
 
-std::map<const dfa::Vocabulary*, std::map<std::string_view, size_t>> Recognizer::_tokenTypeMapCache;
-std::map<std::vector<std::string>, std::map<std::string, size_t>> Recognizer::_ruleIndexMapCache;
-
 Recognizer::Recognizer() {
   InitializeInstanceFields();
   _proxListener.addErrorListener(&ConsoleErrorListener::INSTANCE);
@@ -42,11 +40,8 @@ std::map<std::string_view, size_t> Recognizer::getTokenTypeMap() {
   const dfa::Vocabulary& vocabulary = getVocabulary();
 
   UniqueLock<Mutex> lck(_mutex);
-  std::map<std::string_view, size_t> result;
-  auto iterator = _tokenTypeMapCache.find(&vocabulary);
-  if (iterator != _tokenTypeMapCache.end()) {
-    result = iterator->second;
-  } else {
+  if (!_tokenTypeMap.has_value()) {
+    std::map<std::string_view, size_t> result;
     for (size_t i = 0; i <= getATN().maxTokenType; ++i) {
       std::string_view literalName = vocabulary.getLiteralName(i);
       if (!literalName.empty()) {
@@ -59,10 +54,10 @@ std::map<std::string_view, size_t> Recognizer::getTokenTypeMap() {
       }
     }
     result["EOF"] = EOF;
-    _tokenTypeMapCache[&vocabulary] = result;
+    _tokenTypeMap = std::move(result);
   }
 
-  return result;
+  return *_tokenTypeMap;
 }
 
 std::map<std::string, size_t> Recognizer::getRuleIndexMap() {
@@ -72,15 +67,10 @@ std::map<std::string, size_t> Recognizer::getRuleIndexMap() {
   }
 
   UniqueLock<Mutex> lck(_mutex);
-  std::map<std::string, size_t> result;
-  auto iterator = _ruleIndexMapCache.find(ruleNames);
-  if (iterator != _ruleIndexMapCache.end()) {
-    result = iterator->second;
-  } else {
-    result = antlrcpp::toMap(ruleNames);
-    _ruleIndexMapCache[ruleNames] = result;
+  if (!_ruleIndexMap.has_value()) {
+    _ruleIndexMap = antlrcpp::toMap(ruleNames);
   }
-  return result;
+  return *_ruleIndexMap;
 }
 
 size_t Recognizer::getTokenType(std::string_view tokenName) {
