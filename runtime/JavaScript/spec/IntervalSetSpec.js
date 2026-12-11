@@ -1,4 +1,5 @@
 import IntervalSet from "../src/antlr4/misc/IntervalSet.js";
+import Interval from "../src/antlr4/misc/Interval.js";
 
 describe('test IntervalSet', () => {
   it("computes interval set length", () => {
@@ -56,5 +57,32 @@ describe('test IntervalSet', () => {
       expect(s2.toString()).toEqual("{9..14, 53, 55..63, 65..72, 74..117, 119..152, 154..164}");
       s1.addSet(s2);
       expect(s1.toString()).toEqual("{9..14, 20, 53, 55..63, 65..72, 74..117, 119..152, 154..164, 169..171, 173}");
+  });
+
+  it("complements a set starting on the lower boundary", () => {
+      const s = new IntervalSet();
+      s.addRange(1, 3);
+      expect(s.complement(1, 10).toString()).toEqual("4..10");
+  });
+
+  it("complements a set ending on the upper boundary", () => {
+      const s = new IntervalSet();
+      s.addRange(8, 10);
+      expect(s.complement(1, 10).toString()).toEqual("1..7");
+  });
+
+  it("keeps the complement intervals ordered", () => {
+      const s = new IntervalSet();
+      s.addRange(5, 7);
+      expect(s.complement(1, 10).toString()).toEqual("{1..4, 8..10}");
+  });
+
+  it("removes a range covering several intervals", () => {
+      const s = new IntervalSet();
+      s.addRange(1, 2);
+      s.addRange(5, 6);
+      s.addRange(9, 10);
+      s.removeRange(new Interval(1, 11));
+      expect(s.intervals.length).toEqual(0);
   });
 });

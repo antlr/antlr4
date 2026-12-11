@@ -100,7 +100,8 @@ class IntervalSet(object):
             self.removeOne(v.start)
         elif self.intervals is not None:
             k = 0
-            for i in self.intervals:
+            while k < len(self.intervals):
+                i = self.intervals[k]
                 # intervals are ordered
                 if v.stop<=i.start:
                     return
@@ -108,18 +109,19 @@ class IntervalSet(object):
                 elif v.start>i.start and v.stop<i.stop:
                     self.intervals[k] = range(i.start, v.start)
                     x = range(v.stop, i.stop)
-                    self.intervals.insert(k, x)
+                    self.intervals.insert(k+1, x)
                     return
                 # check for included range, remove it
                 elif v.start<=i.start and v.stop>=i.stop:
                     self.intervals.pop(k)
-                    k -= 1  # need another pass
-                # check for lower boundary
+                    continue  # same index now holds the next interval
+                # check for lower boundary, keep what is above v
+                elif v.start<=i.start:
+                    self.intervals[k] = range(v.stop, i.stop)
+                    return
+                # check for upper boundary, keep what is below v
                 elif v.start<i.stop:
                     self.intervals[k] = range(i.start, v.start)
-                # check for upper boundary
-                elif v.stop<i.stop:
-                    self.intervals[k] = range(v.stop, i.stop)
                 k += 1
 
     def removeOne(self, v):
