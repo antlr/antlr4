@@ -107,7 +107,7 @@ export default class IntervalSet {
 			this.removeOne(toRemove.start);
 		} else if (this.intervals !== null) {
 			let pos = 0;
-			for(let n=0; n<this.intervals.length; n++) {
+			while(pos < this.intervals.length) {
 				const existing = this.intervals[pos];
 				// intervals are ordered
 				if (toRemove.stop<=existing.start) {
@@ -117,21 +117,22 @@ export default class IntervalSet {
 				else if(toRemove.start>existing.start && toRemove.stop<existing.stop) {
 					this.intervals[pos] = new Interval(existing.start, toRemove.start);
 					const x = new Interval(toRemove.stop, existing.stop);
-					this.intervals.splice(pos, 0, x);
+					this.intervals.splice(pos+1, 0, x);
 					return;
 				}
 				// check for included range, remove it
 				else if(toRemove.start<=existing.start && toRemove.stop>=existing.stop) {
 					this.intervals.splice(pos, 1);
-					pos = pos - 1; // need another pass
+					continue; // the same position now holds the next interval
 				}
-				// check for lower boundary
+				// check for lower boundary, keep what is above toRemove
+				else if(toRemove.start<=existing.start) {
+					this.intervals[pos] = new Interval(toRemove.stop, existing.stop);
+					return;
+				}
+				// check for upper boundary, keep what is below toRemove
 				else if(toRemove.start<existing.stop) {
 					this.intervals[pos] = new Interval(existing.start, toRemove.start);
-				}
-				// check for upper boundary
-				else if(toRemove.stop<existing.stop) {
-					this.intervals[pos] = new Interval(toRemove.stop, existing.stop);
 				}
 				pos += 1;
 			}

@@ -171,7 +171,7 @@ func (i *IntervalSet) removeRange(v Interval) {
 		i.removeOne(v.Start)
 	} else if i.intervals != nil {
 		k := 0
-		for n := 0; n < len(i.intervals); n++ {
+		for k < len(i.intervals) {
 			ni := i.intervals[k]
 			// intervals are ordered
 			if v.Stop <= ni.Start {
@@ -179,17 +179,20 @@ func (i *IntervalSet) removeRange(v Interval) {
 			} else if v.Start > ni.Start && v.Stop < ni.Stop {
 				i.intervals[k] = NewInterval(ni.Start, v.Start)
 				x := NewInterval(v.Stop, ni.Stop)
-				// i.intervals.splice(k, 0, x)
-				i.intervals = append(i.intervals[0:k], append([]Interval{x}, i.intervals[k:]...)...)
+				// i.intervals.splice(k+1, 0, x)
+				i.intervals = append(i.intervals[0:k+1], append([]Interval{x}, i.intervals[k+1:]...)...)
 				return
 			} else if v.Start <= ni.Start && v.Stop >= ni.Stop {
 				//                i.intervals.splice(k, 1)
 				i.intervals = append(i.intervals[0:k], i.intervals[k+1:]...)
-				k = k - 1 // need another pass
-			} else if v.Start < ni.Stop {
-				i.intervals[k] = NewInterval(ni.Start, v.Start)
-			} else if v.Stop < ni.Stop {
+				continue // the same index now holds the next interval
+			} else if v.Start <= ni.Start {
+				// keep what is above v
 				i.intervals[k] = NewInterval(v.Stop, ni.Stop)
+				return
+			} else if v.Start < ni.Stop {
+				// keep what is below v
+				i.intervals[k] = NewInterval(ni.Start, v.Start)
 			}
 			k++
 		}
@@ -215,7 +218,7 @@ func (i *IntervalSet) removeOne(v int) {
 				return
 			} else if v < ki.Stop-1 {
 				x := NewInterval(ki.Start, v)
-				ki.Start = v + 1
+				i.intervals[k] = NewInterval(v+1, ki.Stop)
 				//				i.intervals.splice(k, 0, x)
 				i.intervals = append(i.intervals[0:k], append([]Interval{x}, i.intervals[k:]...)...)
 				return

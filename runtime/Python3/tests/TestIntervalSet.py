@@ -99,3 +99,35 @@ class TestIntervalSet(unittest.TestCase):
         self.assertTrue(100 in c)
         self.assertTrue(10 not in c)
         self.assertTrue(20 not in c)
+
+    def testComplementOnLowerBoundary(self):
+        s = IntervalSet()
+        s.addRange(range(1,4))
+        c = s.complement(1,10)
+        self.assertEqual([range(4,11)],c.intervals)
+        self.assertTrue(1 not in c)
+        self.assertTrue(3 not in c)
+        self.assertTrue(4 in c)
+        self.assertTrue(10 in c)
+
+    def testComplementOnUpperBoundary(self):
+        s = IntervalSet()
+        s.addRange(range(8,11))
+        c = s.complement(1,10)
+        self.assertEqual([range(1,8)],c.intervals)
+        self.assertTrue(7 in c)
+        self.assertTrue(8 not in c)
+
+    def testComplementKeepsIntervalsOrdered(self):
+        s = IntervalSet()
+        s.addRange(range(5,8))
+        c = s.complement(1,10)
+        self.assertEqual([range(1,5),range(8,11)],c.intervals)
+
+    def testRemoveRangeCoveringSeveralIntervals(self):
+        s = IntervalSet()
+        s.addRange(range(1,3))
+        s.addRange(range(5,7))
+        s.addRange(range(9,11))
+        s.removeRange(range(1,11))
+        self.assertEqual([],s.intervals)
