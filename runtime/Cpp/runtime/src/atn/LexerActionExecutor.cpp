@@ -70,7 +70,7 @@ void LexerActionExecutor::execute(Lexer *lexer, CharStream *input, size_t startI
   bool requiresSeek = false;
   size_t stopIndex = input->index();
 
-  auto onExit = finally([requiresSeek, input, stopIndex]() {
+  auto onExit = finally([&requiresSeek, input, stopIndex]() {
     if (requiresSeek) {
       input->seek(stopIndex);
     }
