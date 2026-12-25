@@ -178,7 +178,7 @@ public abstract class Target {
 				buf.append(escaped);
 			}
 			else if (shouldUseUnicodeEscapeForCodePointInDoubleQuotedString(c)) {
-				appendUnicodeEscapedCodePoint(i, buf);
+				appendUnicodeEscapedCodePoint(c, buf);
 			}
 			else
 			{
