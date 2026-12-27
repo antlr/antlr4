@@ -164,7 +164,7 @@ public class GrammarTransformPipeline {
 		GrammarAST channelsRoot = (GrammarAST)root.getFirstChildWithType(ANTLRParser.CHANNELS);
 	 	GrammarAST tokensRoot = (GrammarAST)root.getFirstChildWithType(ANTLRParser.TOKENS_SPEC);
 
-		List<GrammarAST> actionRoots = root.getNodesWithType(ANTLRParser.AT);
+		List<GrammarAST> actionRoots = root.getAllChildrenWithType(ANTLRParser.AT);
 
 		// Compute list of rules in root grammar and ensure we have a RULES node
 		GrammarAST RULES = (GrammarAST)root.getFirstChildWithType(ANTLRParser.RULES);
