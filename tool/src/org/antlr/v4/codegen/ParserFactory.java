@@ -176,15 +176,18 @@ public class ParserFactory extends DefaultOutputModelFactory {
 	@Override
 	public List<SrcOp> wildcard(GrammarAST ast, GrammarAST labelAST) {
 		Wildcard wild = new Wildcard(this, ast);
-		// TODO: dup with tokenRef
 		if ( labelAST!=null ) {
 			String label = labelAST.getText();
-			Decl d = getTokenLabelDecl(label);
-			wild.labels.add(d);
-			getCurrentRuleFunction().addContextDecl(ast.getAltLabel(), d);
+			RuleFunction rf = getCurrentRuleFunction();
 			if ( labelAST.parent.getType() == ANTLRParser.PLUS_ASSIGN ) {
+				defineImplicitLabel(ast, wild);
 				TokenListDecl l = getTokenListLabelDecl(label);
-				getCurrentRuleFunction().addContextDecl(ast.getAltLabel(), l);
+				rf.addContextDecl(ast.getAltLabel(), l);
+			}
+			else {
+				Decl d = getTokenLabelDecl(label);
+				wild.labels.add(d);
+				rf.addContextDecl(ast.getAltLabel(), d);
 			}
 		}
 		if ( controller.needsImplicitLabel(ast, wild) ) defineImplicitLabel(ast, wild);
