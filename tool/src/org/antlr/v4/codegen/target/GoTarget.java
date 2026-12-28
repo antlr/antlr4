@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 public class GoTarget extends Target {
@@ -58,6 +59,44 @@ public class GoTarget extends Target {
 	private static final boolean DO_GOFMT = !Boolean.parseBoolean(System.getenv("ANTLR_GO_DISABLE_GOFMT"))
 			&& !Boolean.parseBoolean(System.getProperty("antlr.go.disable-gofmt"));
 
+	/** Absolute path of the gofmt to run, or null when PATH does not name one. */
+	private static final String GOFMT = locateGofmt();
+
+	private static String locateGofmt() {
+		boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+		return locateOnPath(System.getenv("PATH"), windows ? "gofmt.exe" : "gofmt");
+	}
+
+	/** Resolve {@code executable} against the absolute directories named by {@code path}.
+	 *
+	 *  An empty entry, {@code .}, and any other relative entry are skipped: those resolve
+	 *  against the working directory, which holds whatever a grammar was checked out or
+	 *  unpacked next to.
+	 */
+	public static String locateOnPath(String path, String executable) {
+		if (path == null) {
+			return null;
+		}
+
+		for (String entry : path.split(File.pathSeparator, -1)) {
+			if (entry.length() > 1 && entry.startsWith("\"") && entry.endsWith("\"")) {
+				entry = entry.substring(1, entry.length() - 1); // PATH entries are sometimes quoted on Windows
+			}
+
+			File directory = new File(entry);
+			if (entry.isEmpty() || !directory.isAbsolute()) {
+				continue;
+			}
+
+			File candidate = new File(directory, executable);
+			if (candidate.isFile() && candidate.canExecute()) {
+				return candidate.getPath();
+			}
+		}
+
+		return null;
+	}
+
 	public GoTarget(CodeGenerator gen) {
 		super(gen);
 	}
@@ -76,12 +115,16 @@ public class GoTarget extends Target {
 	}
 
 	private void gofmt(File fileName) {
+		if (GOFMT == null) {
+			// gofmt not on $PATH, nothing to run.
+			return;
+		}
+
 		// Optimistically run gofmt. If this fails, it doesn't matter at this point. Wait for termination though,
 		// because "gofmt -w" uses ioutil.WriteFile internally, which means it literally writes in-place with O_TRUNC.
 		// That could result in a race. (Why oh why doesn't it do tmpfile + rename?)
 		try {
-			// TODO: need something like: String goExecutable = locateGo();
-			ProcessBuilder gofmtBuilder = new ProcessBuilder("gofmt", "-w", "-s", fileName.getPath());
+			ProcessBuilder gofmtBuilder = new ProcessBuilder(GOFMT, "-w", "-s", fileName.getPath());
 			gofmtBuilder.redirectErrorStream(true);
 			Process gofmt = gofmtBuilder.start();
 			InputStream stdout = gofmt.getInputStream();
@@ -97,7 +140,7 @@ public class GoTarget extends Target {
 			}
 			gofmt.waitFor();
 		} catch (IOException e) {
-			// Probably gofmt not in $PATH, in any case ignore.
+			// Ignore, formatting the generated code is optional.
 		} catch (InterruptedException forward) {
 			Thread.currentThread().interrupt();
 		}
