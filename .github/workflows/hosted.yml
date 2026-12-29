@@ -23,6 +23,7 @@ jobs:
         os: [
           macos-15,
           ubuntu-22.04,
+          ubuntu-22.04-arm,
           windows-2022
         ]
         compiler: [ clang, gcc ]
@@ -162,6 +163,7 @@ jobs:
         os: [
           macos-15,
           ubuntu-22.04,
+          ubuntu-22.04-arm,
           windows-2022
         ]
         target: [
@@ -245,7 +247,6 @@ jobs:
       uses: actions/setup-python@v4
       with:
         python-version: '3.x'
-        architecture: 'x64'
 
     - name: Set up Node 16
       if: (matrix.target == 'javascript') || (matrix.target == 'typescript')
@@ -261,9 +262,12 @@ jobs:
 
     - name: Setup Dart 2.12.1
       if: matrix.target == 'dart'
-      uses: dart-lang/setup-dart@v1.3
+      uses: dart-lang/setup-dart@v1
       with:
         sdk: 2.12.1
+        # Dart 2.12.1 has no arm64 build for macOS, so use x64 there.
+        # Empty means the runner's native architecture.
+        architecture: ${{ startsWith(matrix.os, 'macos') && 'x64' || '' }}
 
     - name: Setup Go 1.19
       if: matrix.target == 'go'
